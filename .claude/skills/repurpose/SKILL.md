@@ -1,79 +1,138 @@
-# Social Media Automation — John Winsor & Open Assembly
+---
+name: repurpose
+description: >
+  Turn any piece of John Winsor / Open Assembly source content into a full set
+  of social media drafts: a John-voice LinkedIn post, an Open Assembly-voice
+  LinkedIn post, an X/Threads cross-post, and a secondary follow-up angle —
+  then log everything to pipeline.csv. Use this skill whenever the user provides
+  a Forbes article, Substack piece, podcast episode, newsletter, member company
+  news, or HBS content and wants social posts from it. Trigger on "/repurpose",
+  "repurpose this", "turn this into posts", "make LinkedIn posts from this",
+  "draft posts for this article", a pasted article, or a URL to John's content —
+  even if the user doesn't say the word "repurpose."
+---
 
-This project drafts, tracks, and archives social media content for two LinkedIn
-accounts: **John Winsor** (personal) and **Open Assembly** (company). It never
-publishes anything. Every post is drafted here, approved by a human (Brandon or
-John), and published manually or via Buffer.
+# Repurpose Skill
 
-## Folder structure
+Takes one source in, produces a complete draft set out, and logs it. Never
+publishes. Follow the voice, cadence, and logging rules in the project's
+CLAUDE.md at all times.
+
+## Step 1 — Ingest the source
+
+Accept any of: a URL (fetch it), pasted text, a file in `sources/`, or podcast
+notes/transcript. Then extract:
+
+- The **core idea** — the one arguable claim the source makes
+- The **best moment** — a story, scene, stat, or quote worth leading with
+- The **framework connection**, if one fits naturally (Explorer's Compass,
+  Nansen Loop, one of the nine traits, "brilliance is abundant, opportunities
+  are scarce," operators vs. explorers, 75x multiplier). Don't force it.
+- Check the topic filter in CLAUDE.md. If the source is outside those lanes,
+  tell the user and stop.
+
+Determine the mode:
+
+- **Single source** (Forbes, Substack, podcast, member news, HBS piece) →
+  produce the full four-output set below.
+- **Newsletter** → see Newsletter mode at the bottom.
+
+## Step 2 — Draft the outputs
+
+### Output A: John-voice LinkedIn post (primary)
+
+Apply the `john-winsor-voice` skill. If it isn't installed, use this compressed
+spec: 300–600 words, first person, conversational — John thinking out loud with
+peers. Structure: **Scene → Insight → Implication → Question.** Open with
+something specific John noticed or experienced, not the abstract idea. Short
+sentences that land like facts. At most one physical/outdoor reference, and only
+if it earns its place. No hedging, no "leverage/utilize," no bullet-point
+thinking. End with a genuine question that invites dialogue.
+
+The post should **stand alone** — it makes its own point and mentions the
+source naturally ("I wrote about this in Forbes this week — link in comments"),
+rather than summarizing the article.
+
+### Output B: Open Assembly-voice LinkedIn post
+
+A different post, not a reworded copy of A. Voice per CLAUDE.md: "we"/neutral,
+curatorial, generous. Lead with why this matters to the open talent / future of
+work community, give the one insight readers should take away, credit people
+and organizations by name, and close with a takeaway or invitation. 150–350
+words. No personal anecdotes. It's fine for this post to point directly at the
+source ("New from John in Forbes: …").
+
+### Output C: X / Threads cross-post
+
+One version usable on both. The sharpest single line or reframe from the
+source, ≤ 260 characters (leave room for the link), no hashtag stuffing
+(0–1 max). It should provoke a click or a reply, not summarize.
+
+### Output D: Secondary post angle (John's account, 3–5 days later)
+
+A different entry point into the same source — lead with the question, the
+counterintuitive stat, a reader pushback, or the moment the primary post left
+out. Draft it fully, but mark it clearly: **"Refresh before posting — review on
+the day so it feels timely."** Never mark it for pre-scheduling.
+
+## Step 3 — Save the drafts
+
+One file per post in `drafts/`, named:
 
 ```
-sources/     — raw inputs: article text, newsletter copy, podcast notes, links
-drafts/      — posts awaiting review (one file per post)
-posted/      — final versions of published posts (the archive)
-pipeline.csv — the single source of truth for what's drafted / scheduled / posted
+YYYY-MM-DD--<source-slug>--john.md
+YYYY-MM-DD--<source-slug>--oa.md
+YYYY-MM-DD--<source-slug>--x.md
+YYYY-MM-DD--<source-slug>--john-secondary.md
 ```
 
-## The two voices (most important rule in this project)
-
-Never blur these. Every draft file states its account at the top.
-
-**John's account** — a person thinking out loud with peers.
-- First person singular. Conversational, direct, sometimes vulnerable.
-- One idea per post, 300–600 words, ends with a question, not a prescription.
-- Voice details live in the `john-winsor-voice` skill — always apply it when
-  drafting for John's account.
-
-**Open Assembly's account** — a community hub pointing at good ideas and people.
-- First person plural ("we") or neutral. Clear, generous, curatorial.
-- Spotlights member companies, research (HBS / HBS AI Institute / Harvard D³),
-  and newsletter insights. No personal anecdotes, no manufactured vulnerability.
-- Plain language. Not "leverage," not "utilize," no corporate filler.
-- Ends with a takeaway or an invitation ("worth reading if…", "we'd love to
-  hear…"), not John's personal questions.
-
-## Topic filter
-
-Only draft or recommend content inside these lanes:
-open talent · workforce transformation · digital transformation · AI as it
-relates to the workforce · how leaders and companies can use AI to grow.
-If a source falls outside these, say so instead of drafting.
-
-## Cadence rules
-
-- **OA account:** may be scheduled up to a week ahead (Buffer). Newsletter →
-  roughly one post per article, spread across the week.
-- **John's account:** never pre-scheduled. Drafts are prepared, but each one is
-  reviewed (and refreshed if needed) on the day it's posted so it feels timely.
-- Every major source (Forbes, Substack, podcast) gets a **secondary post** for
-  John's account 3–5 days after the primary, with a different entry point.
-
-## Pipeline tracking
-
-Whenever a post is drafted, approved, scheduled, or posted, update
-`pipeline.csv`. Columns:
+Each file starts with a metadata block:
 
 ```
-date,source_type,source_title,source_url,account,post_type,draft_file,status,live_date,notes
+account: john | oa | x-threads
+post_type: primary | secondary | cross-post
+source: <title + URL>
+status: drafted
+character_count: <for the X post only>
 ```
 
-- `source_type`: forbes | substack | podcast | newsletter | member-news | hbs | other
-- `account`: john | oa
-- `post_type`: primary | secondary | cross-post-x | cross-post-threads
-- `status`: drafted | approved | scheduled | posted | dropped
+## Step 4 — Log to pipeline.csv
 
-## Archiving
+Append one row per draft using the schema in CLAUDE.md, status `drafted`.
+Create the file with a header row if it doesn't exist yet.
 
-When a post is marked `posted`: move its file from `drafts/` to `posted/`,
-record the live date in `pipeline.csv`, and — if the Google Drive MCP server is
-connected — upload a copy to the shared archive folder in Drive.
+## Step 5 — Report back
+
+Give the user a short summary: the core idea you extracted, the four files
+created, and what happens next — "Review the drafts; OA post can go into the
+Buffer queue once approved; John's posts get posted manually on the day."
+Never claim anything was published or scheduled.
+
+## Newsletter mode
+
+When the source is an Open Assembly newsletter:
+
+1. Split it into its component articles/sections.
+2. For **each** article, draft one OA-voice LinkedIn post (Output B spec) —
+   this becomes roughly a week of scheduled OA content.
+3. Ask the user if any single article deserves a John-voice post too; only
+   draft those on confirmation.
+4. Name files `YYYY-MM-DD--newsletter--<article-slug>--oa.md`, log every post
+   in `pipeline.csv`, and suggest a posting order across the week (strongest
+   piece first, member spotlights midweek).
+
+## Podcast mode
+
+When the source is a podcast episode: draft the John post around one moment or
+exchange from the conversation (what surprised him, what he's still chewing
+on), and the OA post around the guest and the episode's value to the community
+("This week on the podcast, we talked with…"). Same outputs, same logging.
 
 ## Hard rules
 
-1. **Never publish anything automatically.** This project produces drafts only.
-2. **Never automate engagement.** No auto-liking, auto-commenting, or feed
-   scraping — it violates LinkedIn's terms and risks the accounts. Claude may
-   draft comment options when given a specific post, but a human posts them.
-3. **Always log.** No draft exists unless it's in `pipeline.csv`.
-4. **When in doubt about voice, ask** which account the content is for rather
-   than guessing.
+- Drafts only. Never post, schedule, or claim to have done either.
+- Never blur the two voices — if unsure which account, ask.
+- John's posts are never pre-scheduled; the secondary post always carries the
+  "refresh before posting" flag.
+- Every draft gets a file and a `pipeline.csv` row. No exceptions.
+- Skip sources outside the CLAUDE.md topic filter and say why.
